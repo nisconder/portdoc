@@ -54,6 +54,19 @@ isolated prefix, and check that the installed CLI reports the intended version;
 an existing global command or standalone EXE can otherwise hide the package
 being tested. Finally verify the registry's published version and tarball.
 
+## Windows release verification on 2026-12-01
+
+At `4ebc3f7`, `node --test` passed 142 tests on Windows x64 with Node.js
+24.22.3 and skipped the POSIX process-group test. The source CLI reported
+0.8.0 while the local `dist/build-info.json` still identified 0.7.0.
+The local distribution was refreshed from the cached `v0.8.0` release,
+whose build metadata matched the tag commit `d26dd35`.
+
+The standalone EXE and ZIP both matched the release's `SHA256SUMS.txt`.
+The executable inside the ZIP had the same SHA-256 as the standalone EXE.
+`node scripts/smoke-exe.mjs dist/portdoc-win-x64.exe` passed, including
+the snapshot and diff checks with Node and npm absent from the test PATH.
+
 ## Recreate the demo animation
 
 With Python 3, Pillow and a monospace font available:
