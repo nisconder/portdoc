@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import { scan } from "../src/scan.js";
+import { analyze } from "../src/analyze.js";
 import { inventoryWindows } from "../src/collectors/windows.js";
 import { inventoryWsl } from "../src/collectors/wsl.js";
 import { collectDocker, inventoryDocker } from "../src/collectors/docker.js";
@@ -77,6 +78,23 @@ test("distinguishes potential overlapping claims from known forwarding and separ
   assert.deepEqual(result.ports.map((entry) => [entry.port, entry.overlap]), [
     [3000, false], [4000, false], [5000, false], [6000, true], [7000, true], [8000, false],
   ]);
+});
+
+test("scan and diagnosis agree on IPv6 case, mapped IPv4 and distinct addresses", async () => {
+  for (const [left, right, expected] of [
+    ["[2001:DB8::A]", "2001:db8::a", true],
+    ["::FFFF:127.0.0.1", "127.0.0.1", true],
+    ["0.0.0.0", "::1", false],
+    ["2001:db8::a", "2001:db8::b", false],
+  ]) {
+    const inventory = fixtureInventory({
+      windows: { status: "ok", listeners: [{ port: 3000, address: left, process: "node" }] },
+      wsl: { status: "ok", listeners: [{ port: 3000, address: right, process: "vite" }] },
+    });
+    const { sources, ports } = await scan({ inventory });
+    assert.equal(ports[0].overlap, expected);
+    assert.equal(analyze({ sources, probes: {} }).verdict === "CONFLICT", expected);
+  }
 });
 
 test("filters issues before total and limit, and explicitly reports truncation", async () => {

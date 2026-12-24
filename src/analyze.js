@@ -1,3 +1,5 @@
+import { addressesOverlap, isDockerProcess, isForwarderProcess } from "./lib/overlap.js";
+
 export function analyze(report) {
   const windows = report.sources.windows.listeners;
   const wsl = report.sources.wsl.listeners;
@@ -153,26 +155,6 @@ export function analyze(report) {
     confidence: complete && !incompleteProbes && !reservationsIncomplete && !reservationMatches.length ? "high" : "medium",
     findings,
   };
-}
-
-function isDockerProcess(listener) {
-  return /docker|com\.docker|vpnkit/i.test(listener.process ?? "");
-}
-
-function isForwarderProcess(listener) {
-  return isDockerProcess(listener) || /^(wslrelay|wslhost)(\.exe)?$/i.test(listener.process ?? "");
-}
-
-function addressesOverlap(left, right) {
-  // Missing address metadata cannot justify excluding a potential collision.
-  if (!left || !right || ["*", "::", "[::]"].includes(left) || ["*", "::", "[::]"].includes(right)) return true;
-  const normalize = (value) => value.replace(/^\[(.*)\]$/, "$1").replace(/^::ffff:/i, "");
-  const a = normalize(left);
-  const b = normalize(right);
-  if (a === b) return true;
-  if (a === "0.0.0.0" && !b.includes(":")) return true;
-  if (b === "0.0.0.0" && !a.includes(":")) return true;
-  return false;
 }
 
 function endpointFindings(matrix) {
